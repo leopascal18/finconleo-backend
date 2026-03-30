@@ -1,32 +1,682 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2575.7">
-  <style type="text/css">
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 18.0px 'Helvetica Neue'; color: #154a94; -webkit-text-stroke: #154a94}
-    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 13.0px 'Helvetica Neue'; color: #4c4c48; -webkit-text-stroke: #4c4c48}
-    p.p3 {margin: 0.0px 0.0px 0.0px 0.0px; font: 13.0px 'Helvetica Neue'; color: #713e0c; -webkit-text-stroke: #713e0c; background-color: #f8ead1}
-    p.p4 {margin: 0.0px 0.0px 0.0px 0.0px; font: 15.0px 'Helvetica Neue'; color: #141413; -webkit-text-stroke: #141413; background-color: #ffffff; min-height: 18.0px}
-    p.p5 {margin: 0.0px 0.0px 0.0px 0.0px; text-align: center; font: 14.0px '.SF NS'; color: #ffffff; -webkit-text-stroke: #ffffff; background-color: #154a94}
-    p.p6 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px 'Helvetica Neue'; color: #141413; -webkit-text-stroke: #141413; min-height: 15.0px}
-    p.p7 {margin: 0.0px 0.0px 0.0px 0.0px; font: 11.0px 'Helvetica Neue'; color: #75746d; -webkit-text-stroke: #75746d}
-    span.s1 {font-kerning: none}
-    span.s2 {font: 13.0px '.SF NS'; font-kerning: none}
-    span.s3 {font: 13.0px Menlo; font-kerning: none}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinConLeo — Graham + Buffett Screener</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f7f7f5; --bg3: #f0efe9;
+    --text: #1a1a18; --text2: #5f5e5a; --text3: #888780;
+    --border: rgba(0,0,0,0.10);
+    --blue: #185FA5; --blue-bg: #E6F1FB; --blue-text: #0C447C;
+    --green: #3B6D11; --green-bg: #EAF3DE;
+    --red: #A32D2D; --red-bg: #FCEBEB;
+    --amber: #854F0B; --amber-bg: #FAEEDA;
+    --purple: #534AB7; --purple-bg: #EEEDFE;
+    --teal: #0F6E56; --teal-bg: #E1F5EE;
+    --coral: #993C1D; --coral-bg: #FAECE7;
+    --gray: #5F5E5A; --gray-bg: #F1EFE8;
+    --radius: 10px; --radius-sm: 7px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  a { color: var(--blue); }
+
+  /* Layout */
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 22px; font-weight: 600; color: var(--text); }
+  header p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .logo { font-size: 18px; font-weight: 700; color: var(--blue); letter-spacing: -.5px; }
+
+  /* Search bar */
+  .search-row { display: flex; gap: 8px; margin-bottom: .75rem; }
+  .search-row input { flex: 1; font-size: 15px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); outline: none; transition: border .2s; }
+  .search-row input:focus { border-color: var(--blue); }
+  .search-row button { padding: 10px 22px; font-size: 14px; background: var(--blue); color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; font-weight: 500; transition: opacity .2s; white-space: nowrap; }
+  .search-row button:hover { opacity: .88; }
+  .search-row button:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* Preset chips */
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.5rem; }
+  .chip { font-size: 12px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg); color: var(--text2); cursor: pointer; transition: all .15s; }
+  .chip:hover { background: var(--bg2); color: var(--text); border-color: #aaa; }
+
+  /* Error */
+  .error { background: var(--red-bg); color: var(--red); border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px; margin-bottom: 1rem; }
+
+  /* Loading */
+  .loading { text-align: center; padding: 3rem 0; color: var(--text2); font-size: 14px; }
+  .dots { display: flex; gap: 5px; justify-content: center; margin-top: 12px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); animation: pulse 1.2s ease-in-out infinite alternate; }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes pulse { from { opacity: .2; transform: scale(.8); } to { opacity: 1; transform: scale(1.3); } }
+
+  /* Classification banner */
+  .cls-banner { border-radius: var(--radius); padding: 16px 20px; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .cls-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+  .cls-name { font-size: 20px; font-weight: 600; }
+  .composite-score { font-size: 36px; font-weight: 700; }
+  .composite-label { font-size: 11px; color: var(--text2); }
+  .add-watch-btn { padding: 7px 16px; border: 1px solid currentColor; border-radius: var(--radius-sm); background: transparent; cursor: pointer; font-size: 12px; font-weight: 500; transition: opacity .2s; }
+  .add-watch-btn:hover { opacity: .7; }
+
+  /* Company header */
+  .company-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+  .company-name { font-size: 18px; font-weight: 600; }
+  .company-meta { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .company-price { font-size: 28px; font-weight: 700; text-align: right; }
+  .graham-num-label { font-size: 11px; color: var(--text2); text-align: right; }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; overflow-x: auto; }
+  .tab-btn { font-size: 13px; padding: 8px 16px; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; color: var(--text2); white-space: nowrap; transition: color .15s; }
+  .tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* Pills row */
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; }
+  .pill { border-radius: var(--radius-sm); padding: 7px 14px; text-align: center; min-width: 72px; }
+  .pill-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .pill-val { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 2px; }
+
+  /* Card */
+  .card { background: var(--bg2); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 1rem; }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 10px; text-transform: uppercase; letter-spacing: .05em; }
+
+  /* Score bars */
+  .bar-wrap { margin-bottom: 11px; }
+  .bar-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .bar-row span:last-child { font-weight: 600; color: var(--text); }
+  .bar-track { height: 6px; border-radius: 3px; background: var(--bg3); }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width .6s ease; }
+
+  /* Checklist */
+  .check-row { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); color: var(--text2); }
+  .check-row:last-child { border-bottom: none; }
+  .check-icon { font-size: 13px; width: 16px; flex-shrink: 0; }
+
+  /* Notes */
+  .note { display: flex; gap: 7px; font-size: 12px; color: var(--text2); padding: 2px 0; }
+  .note-dot { flex-shrink: 0; font-weight: 700; }
+
+  /* Metric grid */
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+  .metric-card { background: var(--bg3); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+  .metric-val { font-size: 17px; font-weight: 600; }
+
+  /* Spark */
+  .spark-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .spark-label { font-size: 11px; color: var(--text2); min-width: 90px; }
+
+  /* Badge */
+  .badge { font-size: 10px; padding: 2px 8px; border-radius: 5px; font-weight: 600; display: inline-block; }
+
+  /* Explanation */
+  .explanation { border-left: 3px solid var(--blue); padding-left: 14px; margin-bottom: 1.25rem; border-radius: 0; }
+  .explanation p { font-size: 13px; color: var(--text2); line-height: 1.7; }
+
+  /* Description */
+  .desc { font-size: 13px; color: var(--text2); line-height: 1.8; margin-bottom: 1rem; }
+
+  /* Watchlist */
+  .watchlist-section { margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+  .watchlist-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .watch-row { display: flex; justify-content: space-between; align-items: center; background: var(--bg2); border-radius: var(--radius-sm); padding: 9px 14px; margin-bottom: 6px; flex-wrap: wrap; gap: 8px; }
+  .watch-ticker { font-size: 13px; font-weight: 600; color: var(--blue); cursor: pointer; }
+  .watch-ticker:hover { text-decoration: underline; }
+  .watch-name { font-size: 13px; color: var(--text2); }
+  .watch-remove { font-size: 11px; color: var(--red); cursor: pointer; background: none; border: none; }
+
+  /* Footer */
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); line-height: 1.7; }
+
+  /* Setup notice */
+  .setup-notice { background: var(--amber-bg); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 1.5rem; font-size: 13px; color: var(--amber); }
+  .setup-notice strong { font-weight: 600; }
+</style>
 </head>
 <body>
-<p class="p1"><span class="s1"><b>FinConLeo</b></span></p>
-<p class="p2"><span class="s1">Graham + Buffett Equity Screener · Live financial data</span></p>
-<p class="p3"><span class="s2"><b>Setup required:</b></span><span class="s1"> Open this file, find </span><span class="s3">BACKEND_URL</span><span class="s1"> near the top of the script, and replace it with your Render backend URL.</span></p>
-<p class="p4"><span class="s1"></span><br></p>
-<p class="p5"><span class="s1">Analyze</span></p>
-<p class="p6"><span class="s1"></span><br></p>
-<p class="p6"><span class="s1"></span><br></p>
-<p class="p7"><span class="s1">Data provided by Financial Modeling Prep. All scores and classifications are approximations for research purposes only. Graham Number = √(22.5 × EPS × BVPS) — always a range, not a precise figure. This is not financial advice. Verify with primary sources before making investment decisions. © FinConLeo</span></p>
+<div class="container">
+
+  <header>
+    <div>
+      <div class="logo">FinConLeo</div>
+      <p>Graham + Buffett Equity Screener · Live financial data</p>
+    </div>
+  </header>
+
+  <!-- ⚠️ SETUP: Replace the URL below with your Render backend URL after deploying -->
+  <!-- Example: https://finconleo-backend.onrender.com -->
+  <div id="setup-notice" class="setup-notice">
+    <strong>Setup required:</strong> Open this file, find <code>BACKEND_URL</code> near the top of the script, and replace it with your Render backend URL.
+  </div>
+
+  <div class="search-row">
+    <input id="ticker-input" type="text" placeholder="Enter any ticker — AAPL, XOM, NUE, BTI, JPM…" />
+    <button id="analyze-btn" onclick="doAnalyze()">Analyze</button>
+  </div>
+
+  <div class="presets" id="presets"></div>
+
+  <div id="error-box" class="error" style="display:none"></div>
+  <div id="loading" class="loading" style="display:none">
+    <div id="loading-msg">Fetching live data…</div>
+    <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  </div>
+
+  <div id="result"></div>
+  <div id="watchlist-section"></div>
+
+  <footer>
+    Data provided by Financial Modeling Prep. All scores and classifications are approximations for research purposes only.
+    Graham Number = √(22.5 × EPS × BVPS) — always a range, not a precise figure.
+    This is not financial advice. Verify with primary sources before making investment decisions.
+    © FinConLeo
+  </footer>
+</div>
+
+<script>
+// ─── CONFIGURATION ───────────────────────────────────────────────────────────
+// Replace this with your Render backend URL after deploying
+const BACKEND_URL = "https://finconleo-backend.onrender.com";
+
+// ─── State ───────────────────────────────────────────────────────────────────
+let watchlist = JSON.parse(localStorage.getItem("finconleo_watchlist") || "[]");
+let currentTab = "overview";
+
+// ─── Classification colors ───────────────────────────────────────────────────
+const CLS = {
+  "Deep Value Asset Play":     { c:"#3B6D11", bg:"#EAF3DE" },
+  "Net-Net Speculative":       { c:"#854F0B", bg:"#FAEEDA" },
+  "Defensive Graham":          { c:"#0F6E56", bg:"#E1F5EE" },
+  "Enterprising Graham":       { c:"#185FA5", bg:"#E6F1FB" },
+  "Buffett Quality":           { c:"#534AB7", bg:"#EEEDFE" },
+  "Quality at Fair Price":     { c:"#534AB7", bg:"#EEEDFE" },
+  "Wide Moat Compounder":      { c:"#0F6E56", bg:"#E1F5EE" },
+  "Narrow Moat Watchlist":     { c:"#185FA5", bg:"#E6F1FB" },
+  "Cyclical Value Trap Risk":  { c:"#854F0B", bg:"#FAEEDA" },
+  "Overleveraged Cheap Stock": { c:"#993C1D", bg:"#FAECE7" },
+  "Overvalued Quality":        { c:"#993C1D", bg:"#FAECE7" },
+  "Avoid":                     { c:"#A32D2D", bg:"#FCEBEB" },
+};
+
+// ─── Preset tickers ───────────────────────────────────────────────────────────
+const PRESETS = ["KO","AAPL","XOM","JPM","BRK-B","PG","MSFT","NUE","CVX","JNJ","V","MCD","BTI","OXY","DE","COST","NVDA","WFC","NEE","O"];
+
+// ─── Scoring engines ──────────────────────────────────────────────────────────
+function grahamScore(d) {
+  let s = 0; const notes = [];
+  if (d.pe > 0) {
+    if (d.pe <= 15)      { s += 20; notes.push("P/E ≤ 15 — Graham ideal"); }
+    else if (d.pe <= 20) { s += 12; notes.push("P/E ≤ 20 — acceptable"); }
+    else if (d.pe <= 25) { s +=  5; notes.push("P/E elevated"); }
+    else                 {          notes.push("P/E > 25 — fails Graham test"); }
+  }
+  if (d.pb > 0) {
+    if (d.pb <= 1.5)      { s += 20; notes.push("P/B ≤ 1.5 — asset bargain"); }
+    else if (d.pb <= 3.0) { s += 10; notes.push("P/B ≤ 3 — acceptable"); }
+    else if (d.pb <= 5.0) { s +=  3; notes.push("P/B elevated"); }
+    else                  {          notes.push("P/B > 5 — asset thesis weak"); }
+  }
+  if (d.pe > 0 && d.pb > 0) {
+    const p = d.pe * d.pb;
+    if (p <= 22.5) { s += 10; notes.push(`P/E × P/B = ${p.toFixed(1)} ≤ 22.5 ✓`); }
+    else           {          notes.push(`P/E × P/B = ${p.toFixed(1)} > 22.5`); }
+  }
+  if (d.grahamNumber && d.price > 0) {
+    const mos = (d.grahamNumber - d.price) / d.grahamNumber;
+    if (mos >= .30)      { s += 25; notes.push(`${(mos*100).toFixed(0)}% below Graham Number — strong margin of safety`); }
+    else if (mos >= .10) { s += 15; notes.push(`${(mos*100).toFixed(0)}% below Graham Number`); }
+    else if (mos >= 0)   { s +=  5; notes.push("Near Graham Number"); }
+    else                 {          notes.push(`${(Math.abs(mos)*100).toFixed(0)}% above Graham Number`); }
+  }
+  if (d.currentRatio != null) {
+    if (d.currentRatio >= 2)      { s += 15; notes.push("Current ratio ≥ 2.0 ✓"); }
+    else if (d.currentRatio >= 1.5) { s += 8; notes.push("Current ratio adequate"); }
+    else                           {          notes.push(`Current ratio ${d.currentRatio.toFixed(2)} — below threshold`); }
+  }
+  if (d.dividendYield > 0) { s += 5; notes.push(`Dividend yield ${(d.dividendYield*100).toFixed(2)}%`); }
+  if (d.pe > 0 && (1/d.pe)*100 > 8) { s += 5; notes.push(`Earnings yield ${((1/d.pe)*100).toFixed(1)}% — attractive`); }
+  return { score: Math.min(s, 100), notes };
+}
+
+function buffettScore(d) {
+  let s = 0; const notes = [];
+  if (d.roe != null) {
+    if (d.roe >= .20)      { s += 25; notes.push(`ROE ${pct(d.roe)} — excellent`); }
+    else if (d.roe >= .15) { s += 15; notes.push(`ROE ${pct(d.roe)} — good`); }
+    else if (d.roe >= .10) { s +=  8; notes.push(`ROE ${pct(d.roe)} — adequate`); }
+    else                   {          notes.push(`ROE ${pct(d.roe)} — weak`); }
+  }
+  if (d.netMargin != null) {
+    if (d.netMargin >= .20)      { s += 20; notes.push(`Net margin ${pct(d.netMargin)} — exceptional`); }
+    else if (d.netMargin >= .10) { s += 12; notes.push(`Net margin ${pct(d.netMargin)} — healthy`); }
+    else if (d.netMargin >= .05) { s +=  5; notes.push(`Net margin ${pct(d.netMargin)} — thin`); }
+    else                         {          notes.push(`Net margin ${pct(d.netMargin)} — very compressed`); }
+  }
+  if (d.operatingMargin != null) {
+    if (d.operatingMargin >= .20)      { s += 15; notes.push(`Operating margin ${pct(d.operatingMargin)} — strong`); }
+    else if (d.operatingMargin >= .10) { s +=  8; notes.push(`Operating margin ${pct(d.operatingMargin)}`); }
+    else                               {          notes.push(`Operating margin ${pct(d.operatingMargin)} — compressed`); }
+  }
+  if (d.debtToEquity != null) {
+    if (d.debtToEquity <= .3)      { s += 20; notes.push("Very low leverage — fortress balance sheet"); }
+    else if (d.debtToEquity <= 1)  { s += 10; notes.push("Moderate leverage"); }
+    else if (d.debtToEquity <= 2)  { s +=  3; notes.push("Elevated leverage"); }
+    else                           {          notes.push("High leverage — Buffett caution flag"); }
+  }
+  if (d.epsGrowth != null) {
+    if (d.epsGrowth >= .15)      { s += 20; notes.push(`EPS growth ${pct(d.epsGrowth)}/yr — strong compounder`); }
+    else if (d.epsGrowth >= .07) { s += 12; notes.push(`EPS growth ${pct(d.epsGrowth)}/yr`); }
+    else if (d.epsGrowth >= 0)   { s +=  4; notes.push(`EPS growth ${pct(d.epsGrowth)}/yr — slow`); }
+    else                         {          notes.push("EPS declining — erosion risk"); }
+  }
+  return { score: Math.min(s, 100), notes };
+}
+
+function moatScore(d) {
+  let s = 0; const signals = [];
+  if (d.grossMargin >= .50)      { s += 3; signals.push("Gross margin ≥ 50% → pricing power / brand"); }
+  else if (d.grossMargin >= .30) { s += 1; signals.push("Moderate gross margins"); }
+  else if (d.grossMargin != null){          signals.push("Low gross margins — commodity risk"); }
+  if (d.roe >= .15) { s += 2; signals.push("High ROE → capital advantage"); }
+  if (d.roe >= .25) { s += 1; signals.push("Exceptional ROE → probable wide moat"); }
+  if (d.operatingMargin >= .15) { s += 2; signals.push("Durable operating margins"); }
+  if (d.freeCashFlowYield > .04) { s += 2; signals.push("Strong FCF yield → asset-light model"); }
+  s = Math.min(s, 10);
+  return { score: s, label: s >= 7 ? "Wide Moat" : s >= 4 ? "Narrow Moat" : "No Moat", signals };
+}
+
+function composite(g, b, m) {
+  return Math.round(g * .35 + b * .40 + (m / 10 * 100) * .25);
+}
+
+function classify(d, g, b, m, comp) {
+  const mos = d.grahamNumber && d.price ? (d.grahamNumber - d.price) / d.grahamNumber : null;
+  const hd = d.debtToEquity != null && d.debtToEquity > 2;
+  if (d.ncavPerShare != null && d.price < d.ncavPerShare) return "Net-Net Speculative";
+  if (d.pe > 30 && d.pb > 5 && b >= 70)                  return "Overvalued Quality";
+  if (hd && g < 50)                                       return "Overleveraged Cheap Stock";
+  if (m.label === "Wide Moat" && b >= 75)                 return "Wide Moat Compounder";
+  if (b >= 75 && comp >= 70)                              return "Buffett Quality";
+  if (b >= 60 && mos != null && Math.abs(mos) < .15)     return "Quality at Fair Price";
+  if (g >= 70 && d.currentRatio >= 2)                    return "Defensive Graham";
+  if (g >= 55 && comp >= 55)                              return "Enterprising Graham";
+  if (mos != null && mos >= .30 && g >= 60)               return "Deep Value Asset Play";
+  if (m.label === "Narrow Moat" && comp >= 45)           return "Narrow Moat Watchlist";
+  if (d.pe > 0 && d.pe < 12 && hd)                       return "Cyclical Value Trap Risk";
+  if (comp < 35)                                          return "Avoid";
+  return "Narrow Moat Watchlist";
+}
+
+// ─── Formatters ───────────────────────────────────────────────────────────────
+function pct(v)  { return v == null ? "—" : (v * 100).toFixed(1) + "%"; }
+function dol(v)  { return v == null ? "—" : "$" + v.toFixed(2); }
+function mul(v)  { return v == null ? "—" : v.toFixed(2) + "×"; }
+function fmtM(v) {
+  if (v == null) return "—";
+  const a = Math.abs(v);
+  const s = v < 0 ? "-" : "";
+  if (a >= 1e12) return s + "$" + (a/1e12).toFixed(2) + "T";
+  if (a >= 1e9)  return s + "$" + (a/1e9).toFixed(2) + "B";
+  if (a >= 1e6)  return s + "$" + (a/1e6).toFixed(0) + "M";
+  return s + "$" + a.toLocaleString();
+}
+function capLabel(mc) {
+  if (!mc) return "—";
+  if (mc < 50e6)  return "Nano";
+  if (mc < 300e6) return "Micro";
+  if (mc < 2e9)   return "Small";
+  if (mc < 10e9)  return "Mid";
+  if (mc < 200e9) return "Large";
+  return "Mega";
+}
+
+// ─── HTML helpers ─────────────────────────────────────────────────────────────
+const TONE = {
+  good:    ["#3B6D11","#EAF3DE"],
+  bad:     ["#A32D2D","#FCEBEB"],
+  warn:    ["#854F0B","#FAEEDA"],
+  info:    ["#185FA5","#E6F1FB"],
+  neutral: ["#5F5E5A","#F1EFE8"],
+};
+function pill(label, value, tone = "neutral") {
+  const [c, bg] = TONE[tone] || TONE.neutral;
+  return `<div class="pill" style="background:${bg}">
+    <div class="pill-label" style="color:${c}">${label}</div>
+    <div class="pill-val">${value || "—"}</div>
+  </div>`;
+}
+function bar(label, score, max, color) {
+  const w = Math.min((score / max) * 100, 100).toFixed(1);
+  return `<div class="bar-wrap">
+    <div class="bar-row"><span>${label}</span><span>${score}${max===100?"/100":"/"+max}</span></div>
+    <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${color}"></div></div>
+  </div>`;
+}
+function check(label, pass) {
+  const sym = pass === true ? "✓" : pass === false ? "✕" : "—";
+  const c   = pass === true ? "#3B6D11" : pass === false ? "#A32D2D" : "#888";
+  return `<div class="check-row"><span class="check-icon" style="color:${c}">${sym}</span>${label}</div>`;
+}
+function spark(data, color) {
+  if (!data || data.length < 2) return "";
+  const w = 80, h = 24, min = Math.min(...data), max = Math.max(...data), rng = max - min || 1;
+  const pts = data.map((v, i) => `${((i/(data.length-1))*w).toFixed(1)},${(h-((v-min)/rng)*h).toFixed(1)}`).join(" ");
+  return `<svg width="${w}" height="${h}" style="display:block;flex-shrink:0"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+}
+
+// ─── Main analyze function ────────────────────────────────────────────────────
+async function doAnalyze(sym) {
+  const ticker = (sym || document.getElementById("ticker-input").value).trim().toUpperCase();
+  if (!ticker) return;
+  document.getElementById("ticker-input").value = ticker;
+
+  const eb = document.getElementById("error-box");
+  const ld = document.getElementById("loading");
+  const res = document.getElementById("result");
+  eb.style.display = "none";
+  ld.style.display = "block";
+  res.innerHTML = "";
+  document.getElementById("analyze-btn").disabled = true;
+
+  const msgs = ["Fetching live data…", "Loading financials…", "Calculating scores…", "Almost done…"];
+  let mi = 0;
+  document.getElementById("loading-msg").textContent = msgs[0];
+  const interval = setInterval(() => {
+    mi = Math.min(mi + 1, msgs.length - 1);
+    document.getElementById("loading-msg").textContent = msgs[mi];
+  }, 900);
+
+  try {
+    const resp = await fetch(`${BACKEND_URL}/stock/${ticker}`);
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${resp.status}`);
+    }
+    const d = await resp.json();
+
+    const g = grahamScore(d);
+    const b = buffettScore(d);
+    const m = moatScore(d);
+    const comp = composite(g.score, b.score, m.score);
+    const cls  = classify(d, g.score, b.score, m, comp);
+    const cm   = CLS[cls] || CLS["Narrow Moat Watchlist"];
+
+    const mos = d.grahamNumber && d.price
+      ? (d.grahamNumber - d.price) / d.grahamNumber * 100 : null;
+    const mosTone = mos == null ? "neutral" : mos >= 20 ? "good" : mos >= 0 ? "warn" : "bad";
+
+    const explanation = [
+      d.grahamNumber
+        ? `Trades ${mos >= 0 ? mos.toFixed(0)+"% below" : Math.abs(mos).toFixed(0)+"% above"} its Graham Number (${dol(d.grahamNumber)}).`
+        : "Graham Number not calculable.",
+      b.score >= 70
+        ? `Strong quality: ROE ${pct(d.roe)}, net margin ${pct(d.netMargin)}.`
+        : `Quality score ${b.score}/100.`,
+      `Moat: ${m.label} (${m.score}/10). Classified as: ${cls}.`,
+    ].join(" ");
+
+    // Tabs content
+    const tabs = {
+      overview: `
+        <div class="pills">
+          ${pill("P/E",  d.pe  ? d.pe.toFixed(1)+"×"  : "—", d.pe <= 15 ? "good" : d.pe > 25 ? "bad" : "warn")}
+          ${pill("P/B",  d.pb  ? d.pb.toFixed(1)+"×"  : "—", d.pb != null && d.pb <= 1.5 ? "good" : d.pb > 5 ? "bad" : "neutral")}
+          ${pill("Graham #", d.grahamNumber ? "$"+d.grahamNumber.toFixed(2) : "—", "info")}
+          ${pill("Margin of Safety", mos != null ? mos.toFixed(0)+"%" : "—", mosTone)}
+          ${pill("Moat",  m.label, m.label==="Wide Moat"?"good":m.label==="Narrow Moat"?"info":"neutral")}
+          ${pill("ROE",   pct(d.roe),   d.roe >= .15 ? "good" : "neutral")}
+          ${pill("D/E",   d.debtToEquity != null ? d.debtToEquity.toFixed(2)+"×" : "—", d.debtToEquity > 2 ? "bad" : d.debtToEquity > 1 ? "warn" : "good")}
+          ${pill("Net Margin", pct(d.netMargin), d.netMargin >= .10 ? "good" : "neutral")}
+        </div>
+        <div class="card">
+          ${bar("Graham Value Score",    g.score, 100, "#0F6E56")}
+          ${bar("Buffett Quality Score", b.score, 100, "#534AB7")}
+          ${bar("Moat Score",            m.score,  10, "#185FA5")}
+          ${bar("Composite Score",       comp,    100, "#993C1D")}
+        </div>
+        ${d.grahamNumber ? `<div class="card">
+          <div class="card-title">Intrinsic value — approximations only</div>
+          <div class="pills">
+            ${pill("Graham Number", "$"+d.grahamNumber.toFixed(2), "info")}
+            ${pill("Current Price", dol(d.price), "neutral")}
+            ${pill("Margin of Safety", mos != null ? mos.toFixed(0)+"%" : "—", mosTone)}
+            ${pill("EPS", dol(d.eps), "neutral")}
+            ${pill("BVPS", dol(d.bvps), "neutral")}
+          </div>
+          <p style="font-size:11px;color:var(--text3);margin-top:8px">Graham Number = √(22.5 × EPS × BVPS). Always a range, not a precise figure.</p>
+        </div>` : ""}
+        <div class="explanation"><p>${explanation}</p></div>
+        ${d.description ? `<p class="desc">${d.description.slice(0,600)}${d.description.length>600?"…":""}</p>` : ""}`,
+
+      graham: `
+        <div class="pills">
+          ${pill("P/E",  d.pe ? d.pe.toFixed(1)+"×" : "—", d.pe <= 15 ? "good" : "warn")}
+          ${pill("P/B",  d.pb ? d.pb.toFixed(1)+"×" : "—", d.pb != null && d.pb <= 1.5 ? "good" : "neutral")}
+          ${pill("P/E×P/B", d.pe&&d.pb ? (d.pe*d.pb).toFixed(1) : "—", d.pe&&d.pb&&d.pe*d.pb<=22.5?"good":"bad")}
+          ${pill("Current Ratio", d.currentRatio ? d.currentRatio.toFixed(2) : "—", d.currentRatio >= 2 ? "good" : "warn")}
+          ${pill("Graham #", d.grahamNumber ? "$"+d.grahamNumber.toFixed(2) : "—", "info")}
+          ${pill("EPS", dol(d.eps), d.eps > 0 ? "good" : "bad")}
+          ${pill("BVPS", dol(d.bvps), "info")}
+        </div>
+        <div class="card">
+          ${bar("Graham Score", g.score, 100, "#0F6E56")}
+          <div style="margin-top:10px">
+            <div class="card-title">Scoring factors</div>
+            ${g.notes.map(n=>`<div class="note"><span class="note-dot" style="color:#0F6E56">·</span>${n}</div>`).join("")}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Defensive investor checklist</div>
+          ${check("Market cap ≥ $100M",         d.marketCap >= 100e6)}
+          ${check("P/E ≤ 15",                    d.pe != null ? d.pe <= 15 : null)}
+          ${check("P/B ≤ 1.5",                   d.pb != null ? d.pb <= 1.5 : null)}
+          ${check("P/E × P/B ≤ 22.5",            d.pe&&d.pb ? d.pe*d.pb<=22.5 : null)}
+          ${check("Current ratio ≥ 2.0",         d.currentRatio != null ? d.currentRatio >= 2 : null)}
+          ${check("Positive EPS",                d.eps != null ? d.eps > 0 : null)}
+          ${check("Dividend paid",               d.dividendYield != null ? d.dividendYield > 0 : null)}
+          ${check("Price below Graham Number",   d.grahamNumber != null ? d.price < d.grahamNumber : null)}
+          ${check("Net-Net (price < NCAV/share)",d.ncavPerShare != null ? d.price < d.ncavPerShare : null)}
+        </div>`,
+
+      buffett: `
+        <div class="pills">
+          ${pill("ROE",          pct(d.roe),              d.roe >= .15 ? "good" : "neutral")}
+          ${pill("Net Margin",   pct(d.netMargin),        d.netMargin >= .10 ? "good" : "neutral")}
+          ${pill("Op. Margin",   pct(d.operatingMargin),  d.operatingMargin >= .10 ? "good" : "neutral")}
+          ${pill("Gross Margin", pct(d.grossMargin),      d.grossMargin >= .40 ? "good" : "neutral")}
+          ${pill("D/E",          d.debtToEquity != null ? d.debtToEquity.toFixed(2)+"×" : "—", d.debtToEquity > 2 ? "bad" : d.debtToEquity > 1 ? "warn" : "good")}
+          ${pill("EPS Growth",   pct(d.epsGrowth),        d.epsGrowth >= .07 ? "good" : d.epsGrowth < 0 ? "bad" : "neutral")}
+          ${pill("FCF Yield",    pct(d.freeCashFlowYield),d.freeCashFlowYield > .05 ? "good" : "neutral")}
+        </div>
+        <div class="card">
+          ${bar("Buffett Quality Score", b.score, 100, "#534AB7")}
+          <div style="margin-top:10px">
+            <div class="card-title">Scoring factors</div>
+            ${b.notes.map(n=>`<div class="note"><span class="note-dot" style="color:#534AB7">·</span>${n}</div>`).join("")}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Quality checklist</div>
+          ${check("ROE ≥ 15%",               d.roe != null ? d.roe >= .15 : null)}
+          ${check("Net margin ≥ 10%",         d.netMargin != null ? d.netMargin >= .10 : null)}
+          ${check("Operating margin ≥ 10%",   d.operatingMargin != null ? d.operatingMargin >= .10 : null)}
+          ${check("Gross margin ≥ 40%",       d.grossMargin != null ? d.grossMargin >= .40 : null)}
+          ${check("D/E ≤ 1.0",                d.debtToEquity != null ? d.debtToEquity <= 1 : null)}
+          ${check("Positive FCF yield",       d.freeCashFlowYield != null ? d.freeCashFlowYield > 0 : null)}
+          ${check("EPS growth ≥ 7%/yr",       d.epsGrowth != null ? d.epsGrowth >= .07 : null)}
+        </div>`,
+
+      moat: `
+        <div class="pills">
+          ${pill("Moat",       m.label,          m.label==="Wide Moat"?"good":m.label==="Narrow Moat"?"info":"neutral")}
+          ${pill("Score",      m.score+"/10",    "info")}
+          ${pill("Gross Margin",pct(d.grossMargin), d.grossMargin >= .50 ? "good" : "neutral")}
+          ${pill("ROE",        pct(d.roe),       d.roe >= .20 ? "good" : "neutral")}
+          ${pill("Op. Margin", pct(d.operatingMargin), d.operatingMargin >= .15 ? "good" : "neutral")}
+        </div>
+        <div class="card">
+          ${bar("Moat Score", m.score, 10, "#185FA5")}
+          <div style="margin-top:10px">
+            <div class="card-title">Signals detected</div>
+            ${m.signals.length > 0
+              ? m.signals.map(s=>`<div class="note"><span class="note-dot" style="color:#185FA5">·</span>${s}</div>`).join("")
+              : `<div style="font-size:12px;color:var(--text2)">No strong quantitative moat signals detected.</div>`}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Moat indicators</div>
+          ${check("Gross margin ≥ 50% → brand/pricing power",   d.grossMargin != null ? d.grossMargin >= .50 : null)}
+          ${check("ROE ≥ 20% → capital advantage",              d.roe != null ? d.roe >= .20 : null)}
+          ${check("ROE ≥ 25% → probable wide moat",             d.roe != null ? d.roe >= .25 : null)}
+          ${check("Op. margin ≥ 15% → cost/scale moat",         d.operatingMargin != null ? d.operatingMargin >= .15 : null)}
+          ${check("FCF yield > 4% → asset-light efficiency",    d.freeCashFlowYield != null ? d.freeCashFlowYield > .04 : null)}
+          <p style="font-size:11px;color:var(--text3);margin-top:8px">Quantitative heuristics only. Full moat analysis also requires qualitative review of brand, network effects, switching costs, and intangibles.</p>
+        </div>`,
+
+      financials: `
+        <div class="metric-grid">
+          ${[["Market Cap",fmtM(d.marketCap)],["EPS (TTM)",dol(d.eps)],["Book Value/Share",dol(d.bvps)],["Dividend Yield",pct(d.dividendYield)],["FCF Yield",pct(d.freeCashFlowYield)],["EPS Growth",pct(d.epsGrowth)]]
+            .map(([l,v])=>`<div class="metric-card"><div class="metric-label">${l}</div><div class="metric-val">${v}</div></div>`).join("")}
+        </div>
+        ${d.revenueHistory?.length >= 2 ? `<div class="card">
+          <div class="card-title">Revenue trend</div>
+          <div class="spark-row">${spark(d.revenueHistory,"#185FA5")}<span style="font-size:12px;color:var(--text2)">${fmtM(d.revenueHistory[0])} → ${fmtM(d.revenueHistory[d.revenueHistory.length-1])}</span></div>
+        </div>` : ""}
+        ${d.netIncomeHistory?.length >= 2 ? `<div class="card">
+          <div class="card-title">Net income trend</div>
+          <div class="spark-row">${spark(d.netIncomeHistory,"#3B6D11")}<span style="font-size:12px;color:var(--text2)">${fmtM(d.netIncomeHistory[0])} → ${fmtM(d.netIncomeHistory[d.netIncomeHistory.length-1])}</span></div>
+        </div>` : ""}
+        <div class="card">
+          <div class="card-title">Key ratios</div>
+          ${[["P/E ratio (TTM)", d.pe?d.pe.toFixed(2)+"×":"—"],["P/B ratio",d.pb?d.pb.toFixed(2)+"×":"—"],["Gross margin",pct(d.grossMargin)],["Operating margin",pct(d.operatingMargin)],["Net margin",pct(d.netMargin)],["Return on equity",pct(d.roe)],["Debt / equity",d.debtToEquity?d.debtToEquity.toFixed(2)+"×":"—"],["Current ratio",d.currentRatio?d.currentRatio.toFixed(2):"—"]]
+            .map(([k,v])=>`<div class="check-row"><span style="color:var(--text2)">${k}</span><span style="font-weight:600;margin-left:auto;padding-left:12px">${v}</span></div>`).join("")}
+        </div>`,
+    };
+
+    res.innerHTML = `
+      <div class="cls-banner" style="background:${cm.bg}">
+        <div>
+          <div class="cls-label" style="color:${cm.c}">Classification</div>
+          <div class="cls-name" style="color:${cm.c}">${cls}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="text-align:right">
+            <div class="composite-label">Composite score</div>
+            <div class="composite-score">${comp}</div>
+          </div>
+          <button class="add-watch-btn" style="color:${cm.c};border-color:${cm.c}" onclick="addToWatchlist(${JSON.stringify({ticker:d.ticker,name:d.companyName,comp,cls})})">+ Watchlist</button>
+        </div>
+      </div>
+
+      <div class="company-header">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px">
+            ${d.image ? `<img src="${d.image}" style="width:30px;height:30px;object-fit:contain;border-radius:6px;border:1px solid var(--border)">` : ""}
+            <span class="company-name">${d.companyName} <span style="color:var(--text2);font-size:14px;font-weight:400">(${d.ticker})</span></span>
+          </div>
+          <div class="company-meta">${d.sector} · ${d.industry} · ${capLabel(d.marketCap)} cap (${fmtM(d.marketCap)}) · ${d.exchange} · ${d.country}</div>
+        </div>
+        <div>
+          <div class="company-price">${dol(d.price)}</div>
+          ${d.grahamNumber ? `<div class="graham-num-label">Graham # ${dol(d.grahamNumber)}</div>` : ""}
+        </div>
+      </div>
+
+      <div class="tabs">
+        ${["overview","graham","buffett","moat","financials"].map(t=>
+          `<button class="tab-btn${t===currentTab?" active":""}" onclick="switchTab('${t}',this)">${t}</button>`
+        ).join("")}
+      </div>
+
+      <div id="tab-content">${tabs[currentTab]}</div>
+    `;
+
+    // Store tabs for switching
+    window._tabs = tabs;
+
+  } catch(e) {
+    eb.style.display = "block";
+    eb.textContent = e.message.includes("Failed to fetch")
+      ? `Cannot connect to backend. Make sure your Render service is running at ${BACKEND_URL}`
+      : `Error: ${e.message}`;
+  } finally {
+    clearInterval(interval);
+    ld.style.display = "none";
+    document.getElementById("analyze-btn").disabled = false;
+  }
+}
+
+function switchTab(t, btn) {
+  currentTab = t;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+  document.getElementById("tab-content").innerHTML = window._tabs[t] || "";
+}
+
+function addToWatchlist(entry) {
+  if (!watchlist.find(x => x.ticker === entry.ticker)) {
+    watchlist.push(entry);
+    localStorage.setItem("finconleo_watchlist", JSON.stringify(watchlist));
+  }
+  renderWatchlist();
+}
+
+function removeFromWatchlist(ticker) {
+  watchlist = watchlist.filter(x => x.ticker !== ticker);
+  localStorage.setItem("finconleo_watchlist", JSON.stringify(watchlist));
+  renderWatchlist();
+}
+
+function renderWatchlist() {
+  const sec = document.getElementById("watchlist-section");
+  if (watchlist.length === 0) { sec.innerHTML = ""; return; }
+  sec.innerHTML = `<div class="watchlist-section">
+    <div class="watchlist-title">Watchlist</div>
+    ${watchlist.map(w => {
+      const cm = CLS[w.cls] || CLS["Narrow Moat Watchlist"];
+      return `<div class="watch-row">
+        <div style="display:flex;gap:10px;align-items:center">
+          <span class="watch-ticker" onclick="doAnalyze('${w.ticker}')">${w.ticker}</span>
+          <span class="watch-name">${w.name}</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="badge" style="background:${cm.bg};color:${cm.c}">${w.cls}</span>
+          <span style="font-weight:600">${w.comp}</span>
+          <button class="watch-remove" onclick="removeFromWatchlist('${w.ticker}')">✕</button>
+        </div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+// Render preset buttons
+const presetsDiv = document.getElementById("presets");
+PRESETS.forEach(t => {
+  const b = document.createElement("span");
+  b.className = "chip";
+  b.textContent = t;
+  b.onclick = () => doAnalyze(t);
+  presetsDiv.appendChild(b);
+});
+
+// Enter key support
+document.getElementById("ticker-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") doAnalyze();
+});
+
+// Hide setup notice if backend is configured
+if (!BACKEND_URL.includes("YOUR-APP-NAME")) {
+  document.getElementById("setup-notice").style.display = "none";
+}
+
+// Restore watchlist
+renderWatchlist();
+</script>
 </body>
 </html>
